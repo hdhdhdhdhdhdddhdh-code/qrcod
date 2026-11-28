@@ -165,11 +165,15 @@ a.link{color:var(--muted);font-size:13px;background:none;border:0;padding:0;curs
     } catch (e) {}
   }
 
-  var seq = 0, lastCode = '', lastTime = 0;
+  var seq = 0, lastCode = '', lastTime = 0, cand = '', candTime = 0;
   function onCode(text) {
     text = String(text || '').trim();
     if (!text) return;
     var now = Date.now();
+    // Accept a read only when the same text is decoded twice within 2.5 s.
+    // This filters out random misreads (garbled text) from blurry frames.
+    if (text !== cand || now - candTime > 2500) { cand = text; candTime = now; return; }
+    cand = '';
     var dup = text === lastCode && now - lastTime < 3000;
     lastCode = text; lastTime = now;
     if (dup) return; // same barcode still in front of the camera
@@ -223,8 +227,8 @@ a.link{color:var(--muted);font-size:13px;background:none;border:0;padding:0;curs
 
       await loadLib();
       scanner = makeScanner();
-      var cfg = { fps: 12, qrbox: boxFn,
-        videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } };
+      var cfg = { fps: 10, qrbox: boxFn,
+        videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } };
       try {
         await scanner.start({ facingMode: 'environment' }, cfg, onCode, function () {});
       } catch (e1) {
